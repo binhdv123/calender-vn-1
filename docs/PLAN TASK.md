@@ -196,7 +196,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S01 — Khảo sát nguồn lịch âm Việt Nam và license
 
-- **Status:** IN_PROGRESS | **Priority:** P0 | **Size:** M
+- **Status:** DONE | **Priority:** P0 | **Size:** M
 - **Depends on:** A03,A04
 - **Công việc:** So sánh thuật toán, thư viện, bảng tra và hybrid; xác minh nguồn, quyền sử dụng, giới hạn dữ liệu, quy ước Việt Nam; lập phương án đối chiếu độc lập.
 - **Đầu ra:** docs/research/lunar-calendar-sources.md
@@ -204,7 +204,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S02 — Chốt phạm vi năm, timezone và nguyên tắc ngày dân dụng
 
-- **Status:** TODO | **Priority:** P0 | **Size:** M
+- **Status:** IN_REVIEW | **Priority:** P0 | **Size:** M
 - **Depends on:** S01
 - **Công việc:** Đề xuất range dương/âm thực tế, quy ước UTC+7/Asia/Ho_Chi_Minh, giờ hiện tại, Gregorian, biên lịch sử, tháng nhuận; ghi phương pháp đã chọn và nguyên nhân.
 - **Đầu ra:** docs/adr/ADR-005-006-007.md; docs/03-calendar-rules.md
