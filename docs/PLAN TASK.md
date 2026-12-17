@@ -182,7 +182,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### A04 — Chốt release policy và câu hỏi mở
 
-- **Status:** IN_PROGRESS | **Priority:** P0 | **Size:** S
+- **Status:** DONE | **Priority:** P0 | **Size:** S
 - **Depends on:** A01,A03
 - **Công việc:** Xác nhận scope, tên tạm, mốc review, quy tắc xử lý thiếu dữ liệu FR-07, chính sách nội dung dân gian, phạm vi P1/P2.
 - **Đầu ra:** docs/adr/ADR-001-002-016.md; docs/project/decision-log.md
@@ -196,7 +196,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S01 — Khảo sát nguồn lịch âm Việt Nam và license
 
-- **Status:** TODO | **Priority:** P0 | **Size:** M
+- **Status:** IN_PROGRESS | **Priority:** P0 | **Size:** M
 - **Depends on:** A03,A04
 - **Công việc:** So sánh thuật toán, thư viện, bảng tra và hybrid; xác minh nguồn, quyền sử dụng, giới hạn dữ liệu, quy ước Việt Nam; lập phương án đối chiếu độc lập.
 - **Đầu ra:** docs/research/lunar-calendar-sources.md

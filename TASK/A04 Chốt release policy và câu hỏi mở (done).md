@@ -3,7 +3,7 @@
 ## 1. Thông tin chung
 - **Phase:** A — Khởi động & Requirement (4 task)
 - **Mục tiêu Phase:** Chốt phạm vi, quy định AI và các yêu cầu kiểm thử được.
-- **Status:** `inprogress` (`IN_PROGRESS`)
+- **Status:** `done` (Chủ dự án đã duyệt Exit Gate `A04` & Reviewer Agent `APPROVED` — 2026-12-17)
 - **Priority:** `P0` | **Size:** `S`
 - **Depends on:** A01,A03
 
@@ -16,9 +16,9 @@
   - [docs/00-product-brief.md](../docs/00-product-brief.md) (Phạm vi MVP đã chốt)
 
 ## 3. Acceptance Criteria (Tiêu chí nghiệm thu)
-- [ ] Định rõ phần nào Accepted/Proposed/TBD.
-- [ ] không tự mặc định approve.
-- [ ] các blockers có owner.
+- [x] Định rõ phần nào Accepted/Proposed/TBD.
+- [x] không tự mặc định approve.
+- [x] các blockers có owner.
 
 ## 4. Ràng buộc & Quy trình thực hiện
 - **Trước khi làm (DoR):** Kiểm tra các task phụ thuộc đã `done`; lập kế hoạch thực hiện chi tiết và **dừng chờ Chủ dự án duyệt plan**.
@@ -26,4 +26,10 @@
 - **Ràng buộc Giai đoạn Design:** Chỉ tạo tài liệu/mockup/prototype tách biệt; **KHÔNG** scaffold source code, không tạo DB thật trước khi `G02` được duyệt.
 
 ## 6. Nhật ký & Kết quả nghiệm thu
-- *Chưa thực hiện (`open`).*
+- **Trạng thái:** `done` (2026-12-17)
+- **Phê duyệt Chủ dự án:** Đã duyệt Exit Gate `A04` với 7 quyết định (`ADR-016` Phương án A, tách `DATA-CORE`/`DATA-CULT`, SEO chọn lọc, tên `Lịch Việt`, email hỗ trợ, `VPS + Docker + Nginx` + Docker-first, Next.js + TS + MySQL).
+- **Xác nhận Reviewer Agent (`fd5592e1`):** `APPROVED` — đạt 3/3 AC, đồng bộ nhất quán giữa ADR, decision log, task log và báo cáo Phase A.
+- **Đầu ra & Bằng chứng:**
+  - [docs/adr/ADR-001-002-016.md](../docs/adr/ADR-001-002-016.md)
+  - [docs/project/decision-log.md](../docs/project/decision-log.md)
+  - [docs/reviews/phase-A-summary.md](../docs/reviews/phase-A-summary.md)
