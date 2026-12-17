@@ -236,7 +236,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S06 — Thiết kế kiến trúc tổng thể
 
-- **Status:** IN_PROGRESS | **Priority:** P0 | **Size:** M
+- **Status:** DONE | **Priority:** P0 | **Size:** M
 - **Depends on:** A03,S02,S03
 - **Công việc:** So sánh Next.js-only, backend riêng, SSG/SSR; vẽ context, component, module boundaries, dependencies, deployment context; chốt tech stack đề xuất.
 - **Đầu ra:** docs/01-system-design.md; docs/adr/ADR-003-004.md
@@ -244,7 +244,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S07 — Thiết kế data model MVP không cần DB
 
-- **Status:** TODO | **Priority:** P0 | **Size:** M
+- **Status:** DONE | **Priority:** P0 | **Size:** M
 - **Depends on:** S03,S05,S06
 - **Công việc:** Vẽ conceptual model cho SolarDate/LunarDate/DayInfo/MonthGrid/YearOverview/HolidayRule/Occurrence/RuleSource/RuleVersion; thiết kế schema file dữ liệu và provenance.
 - **Đầu ra:** docs/design/data-model.md; docs/design/data-dictionary.md
@@ -252,7 +252,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S08 — Đánh giá và quyết định nhu cầu database
 
-- **Status:** TODO | **Priority:** P0 | **Size:** M
+- **Status:** IN_REVIEW | **Priority:** P0 | **Size:** M
 - **Depends on:** S06,S07
 - **Công việc:** Phân loại dữ liệu calculated, reference, content, user state; so sánh source-controlled files, SQLite, PostgreSQL; đánh giá chi phí vận hành, SEO, backup, update, mô hình future.
 - **Đầu ra:** docs/adr/ADR-DB-001.md

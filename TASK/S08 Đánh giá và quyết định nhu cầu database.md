@@ -3,7 +3,7 @@
 ## 1. Thông tin chung
 - **Phase:** S — System Design, Calendar Rules & Database Design (15 task)
 - **Mục tiêu Phase:** Thiết kế kiến trúc, thuật toán/nguồn, data model, DB và API/route/cache trước code.
-- **Status:** `open`
+- **Status:** `inprogress` (`IN_REVIEW`)
 - **Priority:** `P0` | **Size:** `M`
 - **Depends on:** S06,S07
 
@@ -16,7 +16,7 @@
   - [docs/00-product-brief.md](../docs/00-product-brief.md) (Phạm vi MVP đã chốt)
 
 ## 3. Acceptance Criteria (Tiêu chí nghiệm thu)
-- [ ] ADR nêu lựa chọn, điều kiện kích hoạt DB, impact bảo mật, cách chuyển đổi. Default đề xuất MVP stateless.
+- [x] ADR nêu lựa chọn, điều kiện kích hoạt DB, impact bảo mật, cách chuyển đổi. Default đề xuất MVP stateless.
 - [ ] chờ chủ dự án duyệt.
 
 ## 4. Ràng buộc & Quy trình thực hiện
@@ -25,4 +25,5 @@
 - **Ràng buộc Giai đoạn Design:** Chỉ tạo tài liệu/mockup/prototype tách biệt; **KHÔNG** scaffold source code, không tạo DB thật trước khi `G02` được duyệt.
 
 ## 6. Nhật ký & Kết quả nghiệm thu
-- *Chưa thực hiện (`open`).*
+- **Trạng thái:** `IN_REVIEW` (2026-12-17) — Developer đã hoàn thiện [docs/adr/ADR-DB-001.md](../docs/adr/ADR-DB-001.md) (trạng thái `Proposed`, chưa tự duyệt Gate `S08`), bàn giao Reviewer Agent kiểm định độc lập trước khi trình Chủ dự án phê duyệt.
+- **Đầu ra:** [docs/adr/ADR-DB-001.md](../docs/adr/ADR-DB-001.md)
