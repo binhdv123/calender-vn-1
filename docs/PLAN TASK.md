@@ -204,7 +204,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S02 — Chốt phạm vi năm, timezone và nguyên tắc ngày dân dụng
 
-- **Status:** IN_REVIEW | **Priority:** P0 | **Size:** M
+- **Status:** DONE | **Priority:** P0 | **Size:** M
 - **Depends on:** S01
 - **Công việc:** Đề xuất range dương/âm thực tế, quy ước UTC+7/Asia/Ho_Chi_Minh, giờ hiện tại, Gregorian, biên lịch sử, tháng nhuận; ghi phương pháp đã chọn và nguyên nhân.
 - **Đầu ra:** docs/adr/ADR-005-006-007.md; docs/03-calendar-rules.md
@@ -212,7 +212,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S03 — Đặc tả Calendar Engine và fixture plan
 
-- **Status:** TODO | **Priority:** P0 | **Size:** M
+- **Status:** DONE | **Priority:** P0 | **Size:** M
 - **Depends on:** S02
 - **Công việc:** Tách solar/lunar/astronomy/Can Chi/solar terms/holidays; xác định inputs, outputs, Result/errors, dependency, version quy tắc; thiết kế golden fixtures và property tests.
 - **Đầu ra:** docs/design/calendar-engine.md; docs/research/fixture-manifest.md
@@ -220,7 +220,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S04 — Đặc tả Can Chi, tiết khí và giờ hoàng đạo
 
-- **Status:** TODO | **Priority:** P0 | **Size:** M
+- **Status:** DONE | **Priority:** P0 | **Size:** M
 - **Depends on:** S01,S02
 - **Công việc:** Xác định quy ước chuyển năm/tháng/ngày và lịch pháp, mô hình thời điểm tiết khí, cách xử lý giờ Tý qua nửa đêm; nguồn và rule version riêng.
 - **Đầu ra:** docs/design/cultural-rules.md; docs/adr/ADR-008.md
@@ -228,7 +228,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S05 — Thiết kế nguồn dữ liệu ngày lễ, quy tắc và cập nhật
 
-- **Status:** TODO | **Priority:** P0 | **Size:** M
+- **Status:** DONE | **Priority:** P0 | **Size:** M
 - **Depends on:** S01,S02
 - **Công việc:** Phân nhóm lễ chính thức, kỷ niệm, truyền thống; rule dương/âm, tháng nhuận, override theo năm, sort/dedup; tách ngày kỷ niệm với nghỉ thực tế.
 - **Đầu ra:** docs/design/holiday-rules.md; docs/adr/ADR-014.md
@@ -236,7 +236,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### S06 — Thiết kế kiến trúc tổng thể
 
-- **Status:** TODO | **Priority:** P0 | **Size:** M
+- **Status:** IN_PROGRESS | **Priority:** P0 | **Size:** M
 - **Depends on:** A03,S02,S03
 - **Công việc:** So sánh Next.js-only, backend riêng, SSG/SSR; vẽ context, component, module boundaries, dependencies, deployment context; chốt tech stack đề xuất.
 - **Đầu ra:** docs/01-system-design.md; docs/adr/ADR-003-004.md

@@ -3,7 +3,7 @@
 ## 1. Thông tin chung
 - **Phase:** S — System Design, Calendar Rules & Database Design (15 task)
 - **Mục tiêu Phase:** Thiết kế kiến trúc, thuật toán/nguồn, data model, DB và API/route/cache trước code.
-- **Status:** `open`
+- **Status:** `inprogress` (`IN_PROGRESS`)
 - **Priority:** `P0` | **Size:** `M`
 - **Depends on:** A03,S02,S03
 
