@@ -155,7 +155,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### A01 — Chốt phạm vi MVP và mục tiêu sản phẩm
 
-- **Status:** IN_REVIEW | **Priority:** P0 | **Size:** S
+- **Status:** DONE | **Priority:** P0 | **Size:** S
 - **Depends on:** —
 - **Công việc:** Đọc Master Design; đối chiếu FR-01–16, mục tiêu SEO, nhóm người dùng; tách P0/P1/P2; xác nhận web responsive, không native app.
 - **Đầu ra:** docs/00-product-brief.md
@@ -453,9 +453,9 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 - **Status:** TODO | **Priority:** P0 | **Size:** M
 - **Depends on:** G02
-- **Công việc:** Chọn version stable tương thích theo ADR, tạo Git, workspace Next.js/TS strict, aliases, config tối thiểu, .gitignore, .env.example; không thêm DB mặc định.
-- **Đầu ra:** package.json; pnpm-workspace.yaml; lockfile; apps/web/; packages/calendar-engine/; README.md
-- **Acceptance Criteria:** Cài dependency và chạy dev/build thành công, repo sạch; versions/commands documented; không commit secret.
+- **Công việc:** Thiết lập **Docker-first Development** (`Dockerfile`, `docker-compose.yml` với container `app` port 3000 + `mysql` port nội bộ 3306 + volume, `Makefile` để chạy `make up` / `docker compose up -d`, migration, test, build trong container); chọn version stable theo ADR, workspace Next.js/TS strict, pnpm, `.gitignore`, `.env.example`.
+- **Đầu ra:** Dockerfile; docker-compose.yml; Makefile; package.json; pnpm-workspace.yaml; lockfile; apps/web/; packages/calendar-engine/; README.md
+- **Acceptance Criteria:** Chạy `make up` hoặc `docker compose up -d` khởi động thành công `app` + `mysql` không cần cài Node/MySQL/pnpm trên máy host; dev/migration/test/build chạy trong container; versions/commands documented; không commit secret.
 
 #### F02 — Thiết lập code quality và test infrastructure
 

@@ -2,11 +2,13 @@
 
 **Dự án:** Website Lịch Vạn Niên Việt Nam  
 **Tên tạm thời:** Lịch Việt (Lich Viet)  
-**Phiên bản tài liệu:** 1.0  
-**Ngày lập:** 16/12/2026  
-**Trạng thái:** Proposed Design — chờ chủ dự án phê duyệt  
+**Phiên bản tài liệu:** 1.2 — Next.js Full-stack + TypeScript + MySQL  
+**Ngày lập:** 16/12/2026; **cập nhật:** 17/12/2026  
+**Trạng thái:** Kiến trúc Next.js Full-stack + TypeScript + MySQL đã được chốt; các thiết kế chi tiết/ADR khác vẫn chờ duyệt  
 **Đối tượng đọc:** Product Owner, System Designer, UI/UX Designer, Developer, QA, AI Coding Agent  
 **Ngôn ngữ sản phẩm:** Tiếng Việt | **Phạm vi nền tảng hiện tại:** Web responsive
+
+> **Changelog v1.2:** Chủ dự án chốt phương án 1: Next.js full-stack + TypeScript + MySQL, thay thế phương án Laravel API ở v1.1. Một ứng dụng Node.js, một Calendar Engine TypeScript; server services dùng trực tiếp từ Server Components, Route Handlers phục vụ client và mobile tương lai. Giữ MySQL reference data, các gate và phạm vi MVP.
 
 > Đây là tài liệu đầu vào thống nhất để thiết kế sản phẩm và giao việc cho AI. Bản này không khẳng định rằng bất kỳ chức năng, thuật toán, độ chính xác, hiệu năng hay thiết kế nào đã được triển khai hoặc kiểm chứng. Các quyết định đánh dấu **Đề xuất** có thể thay đổi sau review. Không bắt đầu triển khai production trước khi chốt các quyết định bắt buộc ở phần cuối.
 
@@ -70,7 +72,7 @@ Trở thành website tra cứu lịch âm dương dễ sử dụng, nhanh, đán
 - Thông tin lịch nhất quán giữa các màn hình, thiết bị và múi giờ hệ thống.
 - Có URL rõ ràng, chia sẻ được; nội dung hữu ích cho SEO.
 - Có giao diện web responsive, tốt trên desktop, tablet, mobile browser.
-- Tách riêng thư viện tính lịch để tái sử dụng khi làm Android/iOS hoặc API công khai sau này.
+- Tách Calendar Engine TypeScript thuần độc lập framework; Web và native app tương lai dùng chung REST API, không viết lại thuật toán ở mỗi client.
 
 ### 1.4 Người dùng mục tiêu
 
@@ -89,7 +91,7 @@ Trở thành website tra cứu lịch âm dương dễ sử dụng, nhanh, đán
 - Quản lý công việc, meeting, habit tracker hoặc collaborative calendar.
 - Thanh toán, subscription, quảng cáo trong luồng chính.
 - AI chatbot, tử vi cá nhân hóa, weather API, chia sẻ dữ liệu cá nhân.
-- Laravel/API riêng, PostgreSQL, Redis, queue, microservices: chưa bắt buộc và chưa đưa vào MVP nếu không có nhu cầu thực tế.
+- Next.js Full-stack + TypeScript là kiến trúc MVP đã chọn. MySQL (dữ liệu tham chiếu) đã chọn; Redis, queue, microservices, account và CMS không bắt buộc.
 - Không tạo hàng loạt bài SEO rỗng hoặc ngày tốt chưa có cơ sở nội dung.
 
 ## 2. Phạm vi chức năng & danh mục màn hình
@@ -211,128 +213,103 @@ Chỉ triển khai sau MVP và có backlog/AC riêng:
 
 ### 4.1 Nguyên tắc
 
-- Correctness first: tính đúng lịch quan trọng hơn thêm nhiều chức năng.
-- Web-first, responsive; mobile native là hướng mở rộng, không làm trong MVP.
-- Một nguồn tính toán chung (single source of truth).
-- Bắt đầu modular monolith, ưu tiên ít hạ tầng.
-- SSR/SSG/ISR theo mục đích SEO và tính động; không hardcode ngày hôm nay tại build time.
-- Calendar Engine độc lập framework, deterministic, không phụ thuộc trình duyệt, DB, mạng hay Date.now() trong các hàm tính toán thuần.
-- Tính toán ngày trực tiếp thay vì lưu toàn bộ ngày âm/dương trong database trừ khi có bằng chứng cần materialize.
-- Không có backend riêng khi chưa cần; không gọi API server cho mọi thao tác chọn ngày nếu có thể tính tại chỗ.
+- **Đã chốt:** Next.js Full-stack + TypeScript + MySQL. Một ứng dụng Next.js trên Node.js, modular monolith; không có backend độc lập. Native mobile hoãn.
+- Một Calendar Engine TypeScript thuần, deterministic, không phụ thuộc React, Next.js, Prisma, HTTP, network hay đồng hồ hệ thống; nhận civil date + immutable rules.
+- Server Components gọi application service trực tiếp, không tự HTTP fetch vào Route Handlers của chính ứng dụng. Browser dùng Route Handlers cùng origin ở /api/v1 khi cần tương tác; API và SSR dùng chung service/engine.
+- Aggregate DayInfo, MonthGrid, YearOverview, không N+1. SSR/SSG/ISR theo policy; không cache “hôm nay” qua nửa đêm giờ Việt Nam.
+- Calendar dates tính toán, không lưu mọi ngày. MySQL lưu published reference rules; file versioned là nguồn import/audit. S08–S10 duyệt schema và publish.
+- Một workspace với app Next.js và package domain nội bộ; package này không phải backend deploy riêng. Không thêm Redis, queue hay Turborepo khi chưa có nhu cầu.
 
-### 4.2 Context diagram
+### 4.2 Context, component và triển khai
 
 ```mermaid
 flowchart TD
-  U["Người dùng / Search crawler"] --> EDGE["HTTPS / CDN hoặc Reverse Proxy"]
-  EDGE --> WEB["Next.js Web App"]
-  WEB --> UI["Route + UI Components"]
-  WEB --> SV["Server rendering / Metadata"]
-  UI --> ENG["Calendar Engine (TypeScript)"]
-  SV --> ENG
-  ENG --> DATA["Versioned holiday & culture rules"]
-  WEB -. "Phase sau" .-> API["Laravel API (optional)"]
-  API -.-> DB[("PostgreSQL")]
-  API -.-> CACHE[("Redis / Queue")]
+  U["Browser / search crawler"] --> EDGE["HTTPS / CDN / Nginx (nếu dùng VPS)"]
+  EDGE --> WEB["Next.js App Router / Node.js"]
+  WEB --> PAGE["Server Components / SSR"]
+  WEB --> API["Route Handlers /api/v1"]
+  PAGE --> APP["Server-only calendar services"]
+  API --> APP
+  APP --> ENG["Calendar Engine / pure TypeScript"]
+  APP --> R["RuleRepository adapter"]
+  R --> DB[("MySQL / Prisma (đề xuất)")]
+  FILE["Versioned reviewed data / import CLI"] --> DB
+  APP -. "Chỉ khi có benchmark yêu cầu" .-> CA[("Redis / cache future")]
+  MOBILE["Native mobile tương lai"] -. HTTPS .-> API
 ```
 
-**MVP:** edge + Next.js + Calendar Engine + các bộ dữ liệu đã version hóa trong repository. Các phần nét đứt là tương lai, không phải dependency MVP.
+Một public domain và một Next.js deployment. Nếu VPS: Nginx reverse proxy toàn bộ web/API đến Node.js; nếu managed hosting: dùng routing tích hợp. MySQL private, không truy cập trực tiếp từ client. Route Handlers public read-only, rate limit phù hợp; chỉ thêm auth khi có tính năng private. Không cần CORS cho browser same-origin; future native client dùng versioned API.
 
-### 4.3 Lựa chọn công nghệ (đề xuất, chưa chốt version)
+### 4.3 Technology Stack
 
-| Layer | Đề xuất | Lý do / điều kiện |
+| Layer | Công nghệ | Trạng thái |
 |---|---|---|
-| Web framework | Next.js App Router | Hỗ trợ render server, route theo ngày/tháng/năm, metadata SEO |
-| Language | TypeScript strict | Type safety, engine tái sử dụng, test dễ |
-| Styling | Tailwind CSS + CSS tokens | Responsive, design system nhất quán |
-| UI primitives | shadcn/ui hoặc accessible components phù hợp | Tùy chỉnh nhận diện riêng, kiểm tra accessibility |
-| Process/package | Node.js LTS + pnpm workspace | Lockfile, quản lý package dùng chung |
-| Domain module | Packages/calendar-engine | Thuật toán độc lập UI/framework |
-| UI state | React state + URL state; không bắt buộc Zustand | Đơn giản, back/forward và chia sẻ URL |
-| Content | Versioned JSON/TypeScript/Markdown có schema | Chưa cần CMS/DB với nội dung tĩnh |
-| Unit/integration | Vitest hoặc tương đương | Test engine, adapters, UI logic |
-| E2E | Playwright | Desktop/mobile viewport, SEO navigation |
-| Code quality | ESLint, Prettier, typecheck | CI quality gate |
-| Deployment | Docker + managed hosting/CDN hoặc VPS/Nginx tùy lựa chọn | Một app, HTTPS; chọn nền tảng sau |
-| CI/CD | GitHub Actions (nếu dùng GitHub) | Lint, typecheck, test, build, deployment |
-| Observability | Structured logs, error tracking, uptime, Web Vitals | Theo dõi lỗi thực tế, không thu thập PII không cần thiết |
-| Future backend | Laravel REST API + PostgreSQL + Redis khi justified | Lưu user, reminder, CMS, queue; chưa làm ngay |
+| Full-stack | Next.js App Router + React + TypeScript strict, Node.js | Đã chọn Next.js + TypeScript |
+| Styling/UI | Tailwind CSS, CSS tokens, shadcn/ui hoặc accessible primitives | Đề xuất |
+| Server | Server Components, server-only application services, Route Handlers | Đề xuất triển khai kiến trúc đã chọn |
+| Domain | Pure TypeScript Calendar Engine, package nội bộ | Đề xuất để tránh duplicate |
+| Validation/API | Zod hoặc schema validator, OpenAPI 3.x, typed DTO, JSON /api/v1 | Đề xuất |
+| Database | MySQL, Prisma ORM, schema/migrations/import | MySQL đã chọn; ORM/phiên bản/schema chờ duyệt |
+| Cache | Next.js cache theo policy, rulesVersion; Redis chỉ khi benchmark yêu cầu | Đề xuất |
+| State | URL state, React state; TanStack Query khi cần | Đề xuất |
+| Package manager | pnpm workspace và lockfile | Đề xuất |
+| Unit/integration | Vitest, React Testing Library, isolated MySQL integration/contract tests | Đề xuất |
+| E2E | Playwright | Đề xuất |
+| Quality | ESLint, Prettier, TypeScript typecheck | Đề xuất |
+| Infra | Docker Compose local; Next.js Node runtime + MySQL; Nginx nếu VPS | Đề xuất; hosting TBD |
+| CI/CD | GitHub Actions nếu dùng GitHub: lint/test/build/contract | Đề xuất |
+| Monitoring | Correlation ID, access log, 5xx/latency, Web Vitals, uptime | Đề xuất |
 
-Không pin phiên bản phần mềm dựa trên suy đoán. Trước khi scaffold, AI phải kiểm tra tài liệu chính thức, chọn version stable tương thích, ghi ADR và lock dependency. Nếu sử dụng thư viện âm lịch bên ngoài phải review license và test độ chính xác thay vì tin tên package.
+Pin phiên bản stable tương thích sau khi kiểm tra official docs, license và support. Kiểm chứng thuật toán lịch bằng fixture Việt Nam độc lập; không mặc định library phổ biến là đúng.
 
-### 4.4 Kiến trúc module
+### 4.4 Cấu trúc source
 
 ```text
 lich-viet/
-├── apps/
-│   └── web/
-│       ├── public/                  # Asset tự tạo/được cấp quyền, favicon
-│       ├── src/
-│       │   ├── app/                 # App Router, layout, page, metadata
-│       │   │   ├── page.tsx
-│       │   │   ├── lich-ngay/[date]/page.tsx
-│       │   │   ├── lich-thang/[year]/[month]/page.tsx
-│       │   │   ├── lich-nam/[year]/page.tsx
-│       │   │   ├── doi-ngay-am-duong/page.tsx
-│       │   │   ├── ngay-le/page.tsx
-│       │   │   ├── ngay-le/[year]/page.tsx
-│       │   │   ├── not-found.tsx
-│       │   │   └── error.tsx
-│       │   ├── features/           # home, day, month, year, converter, holiday
-│       │   ├── components/         # shared UI primitives, layout
-│       │   ├── lib/                # date-route parser, clock adapter, SEO, validation
-│       │   ├── styles/             # theme + tokens
-│       │   └── content/            # mô tả đã review, thông tin nguồn
-│       └── tests/                  # component / e2e
-├── packages/
-│   ├── calendar-engine/
-│   │   ├── src/
-│   │   │   ├── domain/             # civil date, lunar date, errors
-│   │   │   ├── solar/              # Gregorian dates, weekday, date arithmetic
-│   │   │   ├── lunar/              # conversion, leap month, lunar month length
-│   │   │   ├── astronomy/          # nếu phương pháp cần astronomical calculations
-│   │   │   ├── can-chi/
-│   │   │   ├── solar-terms/
-│   │   │   ├── holidays/
-│   │   │   ├── culture/
-│   │   │   ├── data/               # versioned rules, metadata, provenance
-│   │   │   └── index.ts            # public exports
-│   │   └── tests/
-│   │       ├── fixtures/           # verified cases + provenance
-│   │       ├── unit/
-│   │       └── properties/
-│   └── config/                     # shared TS/ESLint nếu cần
+├── apps/web/
+│   ├── src/app/                    # /, lich-ngay, lich-thang, lich-nam...
+│   │   └── api/v1/calendar/         # Route Handlers
+│   ├── src/features/
+│   ├── src/components/
+│   ├── src/server/calendar/         # application services, DTO, clock, repository
+│   ├── src/server/db/               # Prisma client, server-only
+│   ├── src/lib/api/                 # typed browser client, shared DTO/errors
+│   ├── src/lib/seo/
+│   ├── src/styles/
+│   ├── prisma/                     # schema, migrations, seed
+│   ├── scripts/                    # import/publish/rollback CLI
+│   ├── data/calendar/              # versioned reviewed source files + manifest
+│   └── tests/                      # integration, API, UI, E2E
+├── packages/calendar-engine/
+│   ├── src/                        # solar, lunar, CanChi, SolarTerm, Holiday
+│   └── tests/                      # unit, fixtures, property tests
+├── contracts/openapi/calendar-v1.yaml
 ├── docs/
-│   ├── 00-product-brief.md
-│   ├── 01-system-design.md
-│   ├── 02-ui-ux-design.md
-│   ├── 03-calendar-rules.md
-│   ├── 04-testing-and-release.md
-│   └── adr/
-├── infra/                          # deployment config khi đã chọn
-├── .github/workflows/              # nếu GitHub
-├── .env.example
-├── package.json
+├── infra/                          # Compose / nginx / Dockerfile
+├── .github/workflows/
+├── .env.example                   # placeholders only
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
+├── AGENTS.md
 └── README.md
 ```
 
-Đây là cấu trúc mục tiêu, không phải yêu cầu tạo tất cả file trống. Có thể bỏ Turborepo ban đầu; thêm khi có lợi ích build/cache rõ ràng.
+Đây là cấu trúc đề xuất, chốt tại S06/F01; không tạo layer/file hình thức. Engine package không import web app. Chỉ server services và DB adapter được truy cập database; không bundle Prisma/credentials vào browser.
 
-### 4.5 Dependency và separation of concerns
+### 4.5 Module boundaries
 
-| Module | Trách nhiệm | Không được làm |
+| Module | Trách nhiệm | Không làm |
 |---|---|---|
-| Route/Controller | Parse URL, validate, điều hướng, status HTTP, metadata | Viết lại thuật toán lịch |
-| Feature | Tổ hợp view model, logic UX, bridge giữa domain và UI | Chứa dữ liệu hardcode thay cho engine |
-| Calendar Engine | Domain rules, đổi lịch, ngày/tháng/năm, holiday rules | Import React/Next, fetch network, dùng hệ thống timezone mặc định |
-| UI component | Render, interaction, accessibility | Tự tính Can Chi/âm lịch |
-| Content layer | Văn bản/nguồn/quy tắc đã duyệt | Khẳng định mê tín là sự thật |
-| Clock adapter | Get today tại Asia/Ho_Chi_Minh, kiểm soát SSR/client | Dùng UTC/local date ngầm định |
-| SEO adapter | Title, canonical, metadata, sitemap | Tạo metadata dữ liệu không tồn tại |
+| Pages/features | URL, SSR/SEO, UI, map DTO | Trực tiếp query DB hay duplicate luật lịch |
+| Typed browser API client | Fetch, validate contract, timeout, error mapping | Tự tính kết quả khi API lỗi |
+| Route Handlers | Parse/validate input, gọi service, DTO, HTTP status | Tính lịch trực tiếp |
+| Calendar application service | Resolve rule snapshot, clock, aggregate day/month/year | Hardcode/double-calculate |
+| Pure TypeScript Calendar Engine | Civil date, lunar conversion, audited cultural rules | Depend framework, Prisma/network/system clock |
+| RuleRepository adapter | Đọc active published rule version từ MySQL | Mix version, draft chưa review |
+| MySQL | Reference, provenance, publish metadata/persistent content | Lưu mọi ngày vô cớ |
+| Future Mobile | Consume same REST contract | Reimplement rules tùy ý |
 
-Dependency direction: Web → Calendar Engine; Calendar Engine không phụ thuộc Web. UI dùng output engine đã typed. Khi mobile được thêm, mobile cũng import cùng package hoặc dùng API versioned.
+Dependency: Server Components → server services → domain; browser → Route Handlers → cùng server services → domain. Infrastructure implements ports. Application service là nguồn nghiệp vụ duy nhất. Validate server luôn bắt buộc; client chỉ validate UX/format.
 
 ## 5. Calendar Engine — thiết kế chi tiết
 
@@ -357,7 +334,9 @@ Dependency direction: Web → Calendar Engine; Calendar Engine không phụ thu�
 
 **Đề xuất:** khảo sát phương án thuật toán/thư viện phù hợp và đối chiếu với nguồn lịch Việt Nam đáng tin cậy được phép sử dụng; chọn hybrid nếu cần. Không dùng lịch Trung Quốc hoặc thư viện “Chinese lunar” thay thế trực tiếp cho lịch Việt Nam. Không sao chép code/dữ liệu từ nguồn không rõ bản quyền. Chưa khóa implementation trước khi review các lựa chọn.
 
-### 5.3 Data contracts (TypeScript minh họa; không phải code đã triển khai)
+### 5.3 Data contracts (kiểu TypeScript minh họa DTO JSON cho Frontend, không phải implementation engine)
+
+TypeScript domain/value objects và DTO dùng chung contract; Route Handlers serialize/validate output theo OpenAPI. UI chỉ tiêu thụ DTO, không viết lại thuật toán.
 
 ```ts
 type SolarDate = {
@@ -436,7 +415,7 @@ type Result<T> =
 
 Lựa chọn exact schema giờ Tý, tiết khí, và quy tắc Can Chi cần hoàn thiện trong calendar-rules specification. Nếu khung giờ Tý cắt qua nửa đêm, có thể chia hai segment trong ngày dân dụng rồi liên kết cùng nhãn; phải thống nhất quy ước. Không tạo start/end bất hợp lệ, không giả định việc phân loại qua nửa đêm.
 
-### 5.4 Public API nội bộ của package
+### 5.4 Internal TypeScript domain/application interfaces (tên hàm minh họa)
 
 | Function | Input → Output | Ghi chú |
 |---|---|---|
@@ -453,7 +432,7 @@ Lựa chọn exact schema giờ Tý, tiết khí, và quy tắc Can Chi cần ho
 | formatSolar/formatLunar | domain date → string | Locale tiếng Việt, hiển thị nhuận rõ |
 | compareSolarDates | SolarDate, SolarDate → -1/0/1 | So sánh ngày dân dụng thuần |
 
-Config và data version được inject hoặc dùng bộ cấu hình immutable nhất quán. Không có hidden global state. Clock adapter lấy ngày hiện tại **ở Web**, truyền SolarDate vào Engine. Cách triển khai có thể dùng Gregorian day-number/Julian-day trung gian nếu phương pháp đã duyệt; định nghĩa rõ kiểu và convention.
+Config và data version được inject hoặc dùng bộ cấu hình immutable nhất quán. Không có hidden global state. Clock adapter trong server services xác định ngày hiện tại và truyền SolarDate vào Engine; Next.js không dùng timezone máy để tự đổi ngày. API today trả ngày chính thức của sản phẩm. Cách triển khai có thể dùng Gregorian day-number/Julian-day trung gian nếu phương pháp đã duyệt; định nghĩa rõ kiểu và convention.
 
 ### 5.5 Quy tắc dữ liệu ngày lễ
 
@@ -498,28 +477,29 @@ Tạo `docs/03-calendar-rules.md` và manifest có:
 
 ```mermaid
 sequenceDiagram
-  participant B as Browser / crawler
-  participant W as Next.js route
-  participant V as Date validator
-  participant E as Calendar Engine
-  participant C as Content / rules
+  participant B as Browser/crawler
+  participant W as Next.js Server Component
+  participant A as Server calendar service
+  participant E as TypeScript Calendar Engine
+  participant R as MySQL rule repository
   B->>W: GET /lich-ngay/YYYY-MM-DD
-  W->>V: Parse date strictly and check range
-  alt Invalid / unsupported
-    V-->>W: Invalid date / out of range
-    W-->>B: 404 with safe links and guidance
-  else Valid
-    V-->>W: SolarDate
-    W->>E: getDayInfo(date)
-    E->>C: Read reviewed versioned rules
-    C-->>E: Rules and source metadata
-    E-->>W: DayInfo
-    W-->>B: HTML + metadata + view state
-    B->>B: Hydrate interactive controls
+  W->>W: Parse route, validate format
+  W->>A: getDayInfo(date) trực tiếp
+  A->>A: Validate strict range/date
+  alt invalid
+    A-->>W: Typed domain error
+    W-->>B: 404 or validation page
+  else valid
+    A->>R: Resolve immutable active version
+    R-->>A: Verified rules + provenance
+    A->>E: getDayInfo(date, rules)
+    E-->>A: DayInfo
+    A-->>W: Typed DTO + rulesVersion
+    W-->>B: Render HTML + metadata
   end
 ```
 
-Khi click ngày trước/sau, dùng link/route navigation; tránh gọi API tuần tự cho từng thuộc tính. Mọi dữ liệu ngày nên xuất từ một aggregate DayInfo; không có UI spinner nối tiếp mỗi thuộc tính. Client-side preview trong lịch tháng có thể tính từ cùng Engine, không phá canonical URL.
+Client chọn ngày: điều hướng Next.js hoặc gọi Route Handler /api/v1 cùng origin; converter gửi input tới Route Handler. Handler cũng gọi cùng server service, serialize DTO JSON và map typed errors sang HTTP. Không gọi HTTP nội bộ từ Server Component, không duplicate engine tại client. API lỗi/timeout: báo lỗi, retry có giới hạn, không dùng mock. Dùng month aggregate cho preview; lấy detail một lần khi cần.
 
 ### 6.2 Route contract và SEO
 
@@ -529,7 +509,7 @@ Khi click ngày trước/sau, dùng link/route navigation; tránh gọi API tu�
 | /lich-ngay/YYYY-MM-DD | Ngày cụ thể | SSG/ISR theo nhu cầu hoặc SSR cached | Index có chọn lọc nếu content hữu ích và đã xác minh |
 | /lich-thang/YYYY/MM | Tháng | SSG/ISR theo nhu cầu hoặc SSR cached | Index có chọn lọc |
 | /lich-nam/YYYY | Năm | SSG/ISR theo nhu cầu hoặc SSR cached | Index có chọn lọc |
-| /doi-ngay-am-duong | Đổi ngày | SSG shell + client validation | Index |
+| /doi-ngay-am-duong | Đổi ngày | Static shell + client API request/validation | Index |
 | /ngay-le | Năm hiện tại | SSR; canonical chính nhất quán với năm cụ thể được chọn | Quyết định canonical trong ADR |
 | /ngay-le/YYYY | Ngày lễ năm | SSG/ISR hoặc SSR cached | Index nếu đã review |
 | /gioi-thieu | Giới thiệu phương pháp/nguồn | Static | Index |
@@ -553,10 +533,10 @@ Khi click ngày trước/sau, dùng link/route navigation; tránh gọi API tu�
 | Ngày preview ở lưới tháng | Query param hoặc state (chốt theo AC) | Giữ liên kết lựa chọn |
 | Giá trị input trong form đổi ngày | Local component state | Không cần lưu toàn cục |
 | Theme preference (nếu có) | Cookie hoặc localStorage, có fallback | Tránh flash, không cần account |
-| Today | Clock adapter | Theo giờ Việt Nam, không lưu lâu |
+| Today | Server clock, /today response | Theo giờ Việt Nam, không lưu lâu |
 | Dataset/engine version | Versioned build/deploy | Reproducibility và cache invalidation |
 
-Không dùng backend, database, auth state, global store hay localStorage cho dữ liệu lịch chính nếu chưa cần. Nếu dùng URL chứa date input, parse strict, encode đúng; không lưu thông tin nhạy cảm.
+Server calendar services là nguồn dữ liệu lịch chính; Next.js giữ URL và state tương tác. Không dùng localStorage/global store làm nguồn dữ liệu lịch; không thêm auth/DB persistence vượt ADR. Nếu dùng URL chứa date input, parse strict, encode đúng; không lưu thông tin nhạy cảm.
 
 ### 6.4 Cache và đồng bộ
 
@@ -564,34 +544,62 @@ Không dùng backend, database, auth state, global store hay localStorage cho d�
 - Trang Hôm nay khác dữ liệu ngày cố định. Cache phải có TTL/invalidation không để hôm qua xuất hiện hôm nay; phương án dynamic render/edge TTL tối đa đến nửa đêm Việt Nam.
 - Không prerender tất cả ngày trong 201 năm ở build nếu chi phí không hợp lý; thử prebuild mốc phổ biến, generate on demand nếu nền tảng hỗ trợ.
 - Tính kết quả ngày/tháng theo yêu cầu, tái sử dụng cùng request; year overview chỉ cần dữ liệu tối thiểu, tránh tính đủ văn khấn/giờ tốt cho từng ngày.
-- Cache CDN tài nguyên tĩnh có content hash dài hạn. HTML/SSR cache theo route, dataset version và policy; không cache lỗi tạm thời lâu.
+- Cache CDN tài nguyên tĩnh hash dài hạn. Next.js server cache aggregate theo normalized params + published rule version; Next.js cache response/HTML theo policy và vô hiệu hóa khi phát hành rule mới. Home/today không cache qua nửa đêm VN; không cache 4xx/5xx/timeout như success. Thiết kế rollout/invalidation đồng bộ service, API và trang SSR, đo thực tế.
 - Lỗi dữ liệu văn hóa không phá render dữ liệu lịch cơ bản. Khi engine core fail thì không hiện ngày âm giả, hiện fallback và log.
 - Sau khi cập nhật rule version, invalidate các cache affected; giữ rollback release tương ứng.
 
-## 7. Backend và database — định hướng mở rộng (không làm MVP)
+## 7. Next.js Route Handlers & Database Design
 
-### 7.1 Khi nào cần Backend?
+### 7.1 API MVP (contract dự kiến, cần duyệt OpenAPI ở S11)
 
-Chỉ thêm Laravel REST API hoặc service backend tương đương khi cần account, CMS, quản lý reminder, lưu tùy chọn, API chia sẻ/monetization hoặc các tác vụ có server-side state. Khi có API, quyết định nơi thực thi calendar-engine để tránh code PHP/TypeScript tính khác kết quả: ưu tiên cùng nguồn tính, API Node adapter hoặc gọi service/domain có version rõ; nếu reimplement thì cần parity tests.
+Các endpoint public read-only, prefix /api/v1, triển khai bằng Next.js Route Handlers chạy Node.js khi truy cập MySQL. API gọi cùng application service/engine với Server Components; không gọi HTTP nội bộ. Route format, timezone và range thống nhất. Không cần login cho tra cứu lịch, không thêm account/CMS trong MVP.
 
-### 7.2 Data model future
-
-| Entity/table | Trường chính (tham khảo) | Quan hệ |
+| Method | Endpoint | Request / Response |
 |---|---|---|
-| users | id, email, display_name, timestamps | 1:N reminders, settings |
-| user_settings | user_id, locale, timezone, theme | 1:1 users |
-| reminders | id, user_id, title, calendar_type, solar/lunar components, is_leap_month, recurrence_policy, due_at_utc, status | N:1 users |
-| user_devices | id, user_id, type, notification_token, revoked_at | N:1 users |
-| notifications | id, user_id, reminder_id, sent_at, status, dedup_key | N:1 users/reminders |
-| content_articles | id, slug, title, body, category, status, source_refs, version, published_at | CMS |
-| calendar_rule_versions | id, version, manifest, published_at, status | Audit và provenance |
-| audit_logs | id, actor_id, action, entity_type, entity_id, timestamp | Audit admin |
+| GET | /api/v1/calendar/today | DayInfo ngày hiện tại tại VN + metadata; không cache qua nửa đêm |
+| GET | /api/v1/calendar/days/{date} | date YYYY-MM-DD → DayInfo đầy đủ |
+| GET | /api/v1/calendar/months/{year}/{month} | normalized month → MonthGrid, lunar labels, marker, rulesVersion |
+| GET | /api/v1/calendar/years/{year} | YearOverview tối thiểu đủ 12 tháng |
+| GET | /api/v1/calendar/convert/solar-to-lunar?date=YYYY-MM-DD | LunarDate + SolarDate |
+| GET | /api/v1/calendar/convert/lunar-to-solar?year=…&month=…&day=…&isLeapMonth=0/1 | SolarDate + LunarDate; flag bắt buộc |
+| GET | /api/v1/calendar/lunar-months/{year} | Valid month options/length/leap flag |
+| GET | /api/v1/calendar/holidays/{year} | HolidayOccurrence[] + provenance |
+| GET | /api/v1/calendar/meta | Supported range, timezone, rulesVersion, source manifest đã review |
+| GET | /healthz (internal/protected as appropriate) | Readiness/liveness contract không expose secrets |
 
-- PostgreSQL đề xuất cho dữ liệu persistent; Redis cho queue/cache khi có lý do.
-- Unique constraint phù hợp cho email/slug/dedup key, index theo reminder due time + status; thiết kế lúc có yêu cầu thật.
-- Reminder âm lịch cần chính sách tháng nhuận, ngày 30 khi tháng thiếu, múi giờ, idempotency.
-- API future: /api/v1/calendar/days/{date}, /api/v1/calendar/months/{year}/{month}, /api/v1/reminders...; contract JSON typed, version, auth cho dữ liệu riêng.
-- Chưa cần migration, seed, DB, redis, docker service phụ trong Phase 1.
+Đề xuất wrapper JSON: { data, meta: { rulesVersion, timezone, supportedRange, requestId } }. Error: { error: { code, message, fields? }, meta: { requestId } }. 200 hợp lệ, 422 validation/out-of-range, 404 unknown route/resource, 429 rate limiting, 503 dependency unavailable; 500 unexpected sanitized. Next.js map date URL invalid → 404, input converter → field error, lỗi backend → retry/fallback, không nhầm 422 với 5xx. OpenAPI schemas, example fixtures có nguồn hoặc ghi rõ minh họa, version compatibility và contract tests bắt buộc. Không expose stack trace, SQL, internal private URL hoặc token.
+
+### 7.2 Storage decision (ADR-DB-001)
+
+**Chốt MySQL cho MVP** để quản lý snapshot reference data và versioning. S08 đặc tả phiên bản, storage/import/publish/rollback, quyền truy cập, backup/restore. S09/S10 thiết kế ERD/schema. Chỉ triển khai sau G02. Nếu cần đổi DB phải có change request được chủ dự án duyệt.
+
+Chỉ lưu dữ liệu cần persist. Source files/versioned seed + checksum làm đầu vào audit/import, DB active published snapshot là nguồn runtime theo ADR đã duyệt. Một request chọn một snapshot nhất quán. Import idempotent, validate schema/license/source refs, publish atomic, rollback và cache invalidation. Không lưu tất cả ngày âm/dương. Engine không gọi DB trực tiếp.
+
+### 7.3 Data model dự kiến MVP
+
+| Table | Field gợi ý | Constraint / quan hệ |
+|---|---|---|
+| rule_sources | id, source_key, title, reference, license, reviewed_at | unique source_key; nguồn rõ |
+| rule_versions | id, version, checksum, status, published_at | unique version; draft/published/retired; snapshot immutable |
+| rule_version_sources | rule_version_id, source_id | composite PK, hai FK |
+| holiday_rules | id, rule_version_id, rule_key, title, basis, month, day, leap_policy, category | unique version + rule_key; validate domain |
+| holiday_overrides | id, rule_version_id, rule_key, solar_date, category, source_id | source/foreign keys, index version/year/date theo query |
+| calendar_rule_sets | id, rule_version_id, rule_type, payload, checksum | unique version + rule_type; payload schema + provenance |
+| active_rule_version | singleton key, rule_version_id | atomic pointer to reviewed published snapshot |
+
+Danh sách dự kiến; S09/S10 phải thiết kế ERD, field data dictionary, sizes/types, FKs/indexes, constraints, publication and provenance mapping. Rule source cấp từng rule khi cần, không suy đoán ngày nghỉ. DB không thay thế kiểm chứng lịch. MySQL version/DDL chọn sau verification, migration/seed/import phải reversible theo plan. Read-only API không cho client publish hoặc sửa rules, CMS chưa làm.
+
+### 7.4 Mở rộng sau MVP
+
+| Entity/table | Trường chính (tham khảo) |
+|---|---|
+| users / user_settings | id, email, display_name, user_id, locale, timezone, theme |
+| reminders | id, user_id, title, calendar_type, solar/lunar fields, is_leap_month, recurrence_policy, due_at_utc, status |
+| user_devices / notifications | device/token revoked_at, reminder_id, sent_at, status, dedup_key |
+| content_articles | id, slug, body, category, source refs, draft/published version |
+| audit_logs | actor_id, action, entity type/id, timestamp |
+
+Auth/access control, ownership, consent/retention, index reminder due/status, idempotency cần ADR và test riêng. Redis/queue chỉ khi có task thực tế. Native mobile tương lai dùng cùng Next.js API versioned, không duplicate thuật toán.
 
 ## 8. Non-functional requirements (NFR)
 
@@ -616,10 +624,10 @@ NFR là mục tiêu thiết kế và quality gate đề xuất, không phải hi
 
 ## 9. Bảo mật, quyền riêng tư và vận hành
 
-- Validate mọi route/date/month/year/query, reject malformed inputs và phạm vi ngoài hỗ trợ; giới hạn độ dài request liên quan.
+- Validate mọi route/date/month/year/query trong server services/Route Handlers (client chỉ kiểm tra UX), reject malformed inputs và phạm vi ngoài hỗ trợ; giới hạn độ dài request liên quan.
 - Escape content khi render, sanitize nội dung Markdown/HTML do CMS nếu thêm; CSP phù hợp, security headers, HTTPS. Không lộ stack trace production.
 - Không cho phép URL/query kích hoạt fetch tùy ý hoặc generate vô hạn; rate limiting/CDN nếu cần chống abusive traffic.
-- Token/secret chỉ trên server; không commit .env. .env.example chỉ chứa tên biến và giá trị mẫu không nhạy cảm.
+- Token/secret chỉ trên server; DB credentials và server secrets không đưa vào NEXT_PUBLIC. Reverse proxy same-origin; CORS allowlist nếu tách domain, rate limit Route Handlers/gateway, timeout/retry có giới hạn và correlation ID. Không commit .env. .env.example chỉ chứa tên biến và giá trị mẫu không nhạy cảm.
 - Review dependency/license và vulnerability; lockfile; không thêm package nặng chỉ cho thao tác đơn giản.
 - Không có account ở MVP; hạn chế analytics, tránh logging input cá nhân; viết chính sách minh bạch và kiểm tra yêu cầu pháp lý tại thời điểm deploy.
 - Stage/prod tách domain/config, staging noindex; rollback theo artifact version.
@@ -642,7 +650,7 @@ flowchart LR
 - Environments: local → CI → staging → production.
 - PR bắt buộc test pass; review cả logic lịch và UI với dữ liệu thật.
 - Có README hướng dẫn cài dependency, chạy dev/test/build; chọn runtime/host cụ thể sau ADR.
-- Production deploy atomic/rollback được; nếu future backend có migration cần kế hoạch backup/restore và backward compatibility.
+- Production deploy một ứng dụng Next.js, kiểm tra contract version, smoke test và rollback app; MySQL cần backup/restore, migration compatibility, active rule version rollback. Không deploy công khai/tạo tài nguyên tính phí khi chưa duyệt.
 
 ---
 
@@ -1118,9 +1126,9 @@ Chỉ wireframe ở mức concept nếu cần định hướng:
 
 ### 15.3 Quality gates
 
-- Lint + format check + TypeScript typecheck pass.
+- ESLint/Prettier/TypeScript typecheck; Vitest domain, service, integration/contract tests; Playwright UI E2E.
 - Unit, integration, E2E tests pass; không bỏ qua fixture fail.
-- Production build pass, không lỗi hydrate; kiểm thử server/client timezone.
+- Production FE build + BE startup pass, không lỗi hydrate; kiểm thử server/client timezone, OpenAPI DTO parity, API validation/timeout/429/503, gateway, cache rule version; DB import/migration/rollback.
 - Review dữ liệu, license và nguồn; review dependency.
 - Accessibility scan + manual keyboard + responsive screenshot review.
 - SEO audit: canonical, crawled HTML, metadata, sitemap, robots, 404.
@@ -1144,17 +1152,17 @@ Chỉ wireframe ở mức concept nếu cần định hướng:
 
 ### Giai đoạn 1 — Foundation và Calendar Engine
 
-- Scaffold Next.js/TypeScript strict/workspace, tooling và CI; không thêm dịch vụ thừa.
+- Scaffold một app Next.js/TypeScript strict, engine package, pnpm, contracts và CI. MySQL/migrations/import theo schema đã review; không thêm Redis/queue thừa.
 - Core date types, validation, Gregorian operations.
 - Chọn và triển khai lunar conversion theo ADR; fixture độc lập, month leap, timezone.
 - Month/year aggregation, holiday rules; Can Chi, tiết khí, giờ tốt nếu dữ liệu đã duyệt.
-- Test package, coverage, regression, docs.
+- Test TypeScript domain/service, coverage, regression, docs; implement REST endpoint theo OpenAPI và contract test.
 
-**Exit:** Engine đúng các fixture đã xác minh, package API ổn định để UI dùng; phạm vi thực tế được công bố.
+**Exit:** Engine đúng các fixture đã xác minh, REST API ổn định để UI dùng; phạm vi thực tế được công bố.
 
 ### Giai đoạn 2 — MVP Web
 
-- App shell/layout/design system; home + day.
+- Tạo typed browser API client và adapter gọi server service trực tiếp từ SSR; app shell/layout/design system; home + day.
 - Month + year, route state, responsive.
 - Converter hai chiều với validation.
 - Holiday listing + methodology + error.
@@ -1176,8 +1184,8 @@ Chỉ wireframe ở mức concept nếu cần định hướng:
 
 ### Giai đoạn 5 — P2/P3 (không nằm trong hiện tại)
 
-- Backend + DB nếu cần user/reminder/admin, sync và notification.
-- Native Android/iOS dùng chung Calendar Engine; không nằm trong mục tiêu release web ban đầu.
+- Mở rộng Next.js Route Handlers + DB schema nếu cần user/reminder/admin, sync và notification.
+- Native Android/iOS dùng chung REST API của Next.js; không nằm trong mục tiêu release web ban đầu.
 - Monetization: quảng cáo không làm giảm UX, premium/không quảng cáo, API lịch nếu có nhu cầu và quyền dữ liệu.
 - AI assistant trả lời từ engine và nội dung có provenance; không tự sáng tác ngày lịch.
 
@@ -1193,11 +1201,11 @@ Chỉ wireframe ở mức concept nếu cần định hướng:
 | DESIGN-04 | UI/UX wireframe và high-fidelity | DESIGN-01 | SCR-01–07, responsive, states |
 | DESIGN-05 | Clickable prototype và design review | DESIGN-04 | Flow đạt, quyết định được lưu |
 | DESIGN-06 | Test plan + release checklist | DESIGN-02/03/04 | Traceability FR–AC–TC |
-| DEV-01 | Scaffold workspace, CI | Design Gate | Lint/typecheck/build cơ bản |
+| DEV-01 | Scaffold Next.js full-stack, CI, MySQL theo ADR | Design Gate | Lint/test/build Next.js và engine cơ bản |
 | DEV-02 | Core date validation + arithmetic | DEV-01, DESIGN-03 | Test edge cases |
 | DEV-03 | Lunar engine + authoritative fixtures | DEV-02 | Round-trip + independent fixture pass |
-| DEV-04 | Calendar aggregations, holiday/culture data | DEV-03 | Contracts + rule version |
-| DEV-05 | Layout và design system | DEV-01, DESIGN-05 | Components + accessibility |
+| DEV-04 | TypeScript Calendar aggregates, holiday/culture và Next.js Route Handlers | DEV-03 | OpenAPI, feature/contract tests + rule version |
+| DEV-05 | Typed client, layout và design system | DEV-01, DESIGN-05 | API integration, components + accessibility |
 | DEV-06 | Home/day route | DEV-04/05 | AC-01/02 |
 | DEV-07 | Month/year | DEV-04/05 | AC-03/04 |
 | DEV-08 | Converter | DEV-03/05 | AC-05 |
@@ -1218,8 +1226,8 @@ Design tasks là công việc hiện tại. Dev tasks là backlog có điều ki
 |---|---|---|
 | ADR-001 | Web-first, bỏ native mobile trong phase hiện tại; web responsive | Đã xác định từ yêu cầu người dùng |
 | ADR-002 | Dự án là Lịch Vạn Niên, không phải app quản lý lịch meeting/todo | Đã xác định từ yêu cầu người dùng |
-| ADR-003 | Next.js + TS, modular workspace; chưa dùng backend/DB/Redis | Đề xuất — duyệt |
-| ADR-004 | Calendar Engine riêng, framework-independent, pure date functions | Đề xuất — duyệt |
+| ADR-003 | Next.js full-stack + TypeScript + MySQL; một app modular monolith | Kiến trúc đã được chủ dự án chọn; chi tiết chờ review |
+| ADR-004 | Pure TypeScript Calendar Engine; SSR và API dùng chung server service | Đề xuất — duyệt |
 | ADR-005 | UTC+7 theo lịch Việt Nam, Asia/Ho_Chi_Minh cho “today” | Đề xuất — xác minh quy ước lịch |
 | ADR-006 | Target 1900–2100, actual range theo verification | TBD phạm vi thật |
 | ADR-007 | Chọn thuật toán/lunar library + nguồn/license + fixture | TBD bắt buộc trước engine code |
@@ -1232,6 +1240,8 @@ Design tasks là công việc hiện tại. Dev tasks là backlog có điều ki
 | ADR-014 | Holiday/legal-calendar source và update process | TBD bắt buộc trước công bố lịch nghỉ |
 | ADR-015 | Tên sản phẩm và nhận diện | “Lịch Việt” chỉ là tên tạm; duyệt |
 | ADR-016 | FR-07 include/partial release nếu chưa có nguồn | Chủ dự án quyết định |
+| ADR-DB-001 | MySQL cho reviewed reference data; schema, import/publish và vận hành | Chốt MySQL; chi tiết ở S08–S10 |
+| ADR-API-001 | OpenAPI, /api/v1, same-origin gateway, error/cache/version contract | Đề xuất — review S11/S13 |
 
 **Nguyên tắc:** Viết ADR theo mẫu Context → Options → Decision → Consequences → Validation. Không chuyển một đề xuất thành “accepted” chỉ vì AI thấy thuận tiện.
 
@@ -1275,8 +1285,9 @@ Hãy:
    hoặc tuyên bố độ chính xác khi chưa đối chiếu. Phân biệt lịch
    khoa học, quy ước lịch pháp và văn hóa dân gian.
 4. Chốt internal interfaces/types, validation, URL contracts và
-   quy tắc today/cache. Chưa thêm Laravel/DB/Redis/microservices
-   trừ khi có requirement thực tế và lý do được chấp thuận.
+   quy tắc today/cache. Next.js full-stack + TypeScript + MySQL đã chọn; thiết kế
+   Calendar Engine TypeScript, server services, Route Handlers, OpenAPI, database ADR (MySQL đã chọn)
+   và deploy một Next.js app. Không thêm Redis/microservices nếu không cần.
 5. Liệt kê risk, trade-offs, câu hỏi mở, AC và test matrix.
 6. Xuất docs/01-system-design.md, docs/03-calendar-rules.md
    và các ADR cần thiết. Chỉ đánh dấu Accepted khi chủ dự án duyệt.
@@ -1329,7 +1340,8 @@ Trước khi code, tóm tắt các quyết định được duyệt và đề xu
 Chỉ làm task được giao; không tự mở rộng scope, không phát minh rules.
 
 Triển khai vertical slices theo backlog, Next.js + TypeScript strict,
-Calendar Engine độc lập nếu đã duyệt. Viết unit/integration/E2E tests
+server-only services + Route Handlers, pure TypeScript Calendar Engine, OpenAPI. MySQL
+theo schema, migration và ADR-DB-001 đã duyệt. Viết unit/integration/E2E tests
 tương ứng AC. Không thay dữ liệu lịch thật bằng mock trong production.
 Chỉ dùng dependency có license phù hợp; kiểm tra version chính thức,
 lockfile và chất lượng. Không đưa secrets vào source.
@@ -1350,7 +1362,7 @@ quan, ghi blocker và hỏi chủ dự án; không tự bịa hoặc bỏ qua te
 ### Product
 
 - [ ] Tên tạm/chính thức, mục tiêu và đối tượng người dùng đã duyệt.
-- [ ] Phạm vi P0/P1 rõ; native mobile và backend riêng chưa bắt buộc.
+- [ ] Phạm vi P0/P1 rõ; native mobile deferred, Next.js full-stack + TypeScript + MySQL đã chọn. DB decision được duyệt.
 - [ ] FR/AC và chính sách FR-07 nếu thiếu nguồn được duyệt.
 
 ### System Design
@@ -1381,12 +1393,19 @@ quan, ghi blocker và hỏi chủ dự án; không tự bịa hoặc bỏ qua te
 
 ## 24. Tóm tắt để chốt với chủ dự án
 
-**Hướng đề xuất:** Lịch Vạn Niên Việt Nam (web responsive), Next.js + TypeScript, Calendar Engine độc lập, dữ liệu/quy tắc có version. MVP không cần account, database, backend riêng hay native mobile. Tập trung độ chính xác, SEO, tốc độ, trải nghiệm lịch ngày/tháng/năm và đổi ngày.
+**Hướng đã chọn:** Lịch Vạn Niên Việt Nam (web responsive), Next.js full-stack + TypeScript, một Calendar Engine TS và server services/Route Handlers, OpenAPI, dữ liệu/quy tắc có version. MySQL đã chọn cho reference data; MVP không cần account, CMS, Redis hoặc native mobile. Tập trung độ chính xác, SEO, tốc độ, trải nghiệm lịch ngày/tháng/năm và đổi ngày.
 
 **Công việc ngay bây giờ:** System Design + UI/UX Design + nghiên cứu nguồn lịch. Chưa cần code ứng dụng.
 
-**Giới hạn tài liệu:** Chưa có mockup đồ họa/Figma chính thức, chưa xác minh thuật toán hay dataset âm lịch, chưa chọn hosting/framework version, chưa đo hiệu năng. Các wireframe và contracts là đề xuất chuẩn bị design review. Các giá trị NFR, range năm, palette, tên tạm, framework và lịch trình cần chủ dự án duyệt.
+**Giới hạn tài liệu:** Chưa có mockup đồ họa/Figma chính thức, chưa xác minh thuật toán hay dataset âm lịch, chưa chọn hosting/framework/DB version, chưa đo hiệu năng. Các wireframe và contracts là đề xuất chuẩn bị design review. Các giá trị NFR, range năm, palette, tên tạm, framework và lịch trình cần chủ dự án duyệt.
 
 **Nguyên tắc cuối:** Độ tin cậy của dữ liệu lịch và trải nghiệm tra cứu phải được ưu tiên hơn số lượng tính năng.
+
+## 25. Tài liệu kỹ thuật chính thức để kiểm tra lúc thiết kế/scaffold
+
+- Prisma ORM (đề xuất): https://www.prisma.io/docs — kiểm tra version và connector MySQL lúc thiết kế.
+- Next.js Backend for Frontend: https://nextjs.org/docs/app/guides/backend-for-frontend
+- Next.js Server and Client Components: https://nextjs.org/docs/app/getting-started/server-and-client-components
+- Production checklist: https://nextjs.org/docs/app/guides/production-checklist
 
 — Kết thúc tài liệu —
