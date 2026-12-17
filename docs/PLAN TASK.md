@@ -75,14 +75,16 @@ S/M/L là **độ phức tạp tương đối**, không phải số giờ làm v
 
 | Status | Điều kiện |
 |---|---|
-| TODO | Chưa bắt đầu |
-| IN_PROGRESS | Đã chọn task, dependencies đủ, đang thực hiện |
-| BLOCKED | Thiếu dữ liệu, chưa được duyệt, môi trường lỗi hoặc dependency chưa hoàn tất |
-| IN_REVIEW | Có đầu ra và evidence, chờ người dùng review |
-| DONE | Đạt AC + DoD; người dùng duyệt nếu task là gate/decision |
+| TODO | Chưa bắt đầu (`open` trong `TASK/`) |
+| IN_PROGRESS | Đã chọn task, dependencies đủ, Developer Agent đang thực hiện (`inprogress` trong `TASK/`) |
+| BLOCKED | Thiếu dữ liệu, chưa được Chủ dự án duyệt Gate/scope/chi phí, môi trường lỗi hoặc dependency chưa hoàn tất |
+| IN_REVIEW | Developer đã có đầu ra và evidence, chờ Reviewer Agent độc lập kiểm tra (`inprogress` trong `TASK/`) |
+| REQUEST_CHANGES | Reviewer Agent phát hiện lỗi/thiếu sót; Developer sửa lại để review vòng tiếp theo (tối đa 3 vòng; quá 3 vòng báo Chủ dự án) |
+| APPROVED | Reviewer Agent xác nhận đạt 100% AC qua kiểm tra độc lập; chờ Coordinator cập nhật `DONE` (hoặc chờ Chủ dự án nếu là Gate bắt buộc) |
+| DONE | Đạt AC + DoD, đã qua Reviewer `APPROVED` (và Chủ dự án duyệt nếu task là gate/decision); đổi tên file `TASK/<ID> <Tiêu đề> (done).md` |
 | DEFERRED_APPROVED | Chỉ dùng khi chủ dự án đồng ý bỏ/hoãn scope, ghi ADR và fallback cần thiết; downstream vẫn phải có contract/test |
 
-Mỗi task có một dòng status trong heading dưới đây. Đổi TODO thành IN_PROGRESS/IN_REVIEW/DONE… khi xử lý; lưu evidence vào task-log. Dependency được xem là thỏa mãn khi DONE, hoặc DEFERRED_APPROVED có fallback đã duyệt, test được và không xóa yêu cầu của task phụ thuộc.
+Mỗi task có một dòng status trong heading dưới đây và một file tương ứng trong `TASK/`. Luồng chuẩn: `TODO → IN_PROGRESS → IN_REVIEW → APPROVED / REQUEST_CHANGES → DONE` (tối đa 3 vòng review); lưu evidence vào `docs/project/task-log.md`. Dependency được xem là thỏa mãn khi DONE, hoặc DEFERRED_APPROVED có fallback đã duyệt, test được và không xóa yêu cầu của task phụ thuộc.
 
 ### 2.2 Definition of Ready (DoR) — trước khi bắt đầu một task
 
@@ -99,7 +101,8 @@ Mỗi task có một dòng status trong heading dưới đây. Đổi TODO thàn
 - Với task code: diff gọn đúng scope, strict type, lint/typecheck/test/build phù hợp, chạy thật và ghi kết quả. Với task UI: mở browser/Playwright, kiểm tra viewport và chụp screenshot; không có nút giả hay lỗi console nghiêm trọng.
 - Với API/DB tương lai: migration/rollback/schema/permissions/constraints và kiểm thử data integrity khi áp dụng; tuyệt đối không tự tạo DB production hoặc dùng dữ liệu cá nhân thật.
 - Ghi rõ files changed, commands/results, AC đạt/chưa đạt, assumptions, risks, blockers, screenshot/test report paths, đề xuất next task.
-- Chuyển IN_REVIEW; các gate, architecture decision, mockup, release phải do chủ dự án phê duyệt. Không tự approve hoặc tự deploy/public/purchase.
+- Chuyển `IN_REVIEW` để **Reviewer Agent độc lập** kiểm tra trực tiếp file, `git diff`, tài liệu gốc, AC và chạy kiểm thử độc lập (tối đa 3 vòng `REQUEST_CHANGES`). Developer không tự duyệt `APPROVED` hay tự đánh dấu `DONE`; Reviewer không tự sửa implementation.
+- Chỉ khi Reviewer `APPROVED`, Coordinator mới cập nhật `DONE` và `task-log.md`. Các gate, phạm vi MVP, thay đổi kiến trúc, UI Design System, `G02`, release, thao tác phá hủy dữ liệu hoặc phát sinh chi phí phải do chủ dự án phê duyệt. Không tự approve hoặc tự deploy/public/purchase.
 - Git commit/PR chỉ khi phù hợp quy trình đã duyệt; không push, merge, force, xóa dữ liệu hoặc tạo dịch vụ trả phí nếu chưa được phép.
 
 ## 3. Quyết định thiết kế Database (đặc biệt quan trọng)
@@ -163,15 +166,15 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### A02 — Lập quy ước quản lý dự án và AI
 
-- **Status:** IN_REVIEW | **Priority:** P0 | **Size:** S
+- **Status:** DONE | **Priority:** P0 | **Size:** S
 - **Depends on:** A01
-- **Công việc:** Tạo hướng dẫn tiếng Việt cho Antigravity: đọc docs, lập kế hoạch, chờ duyệt, thực hiện task, test/review, bảo mật; quy ước task ID và nhánh Git.
-- **Đầu ra:** AGENTS.md; docs/project/workflow.md
-- **Acceptance Criteria:** AI không tự code ngoài scope; có rule cấm bịa dữ liệu lịch và cấm đánh dấu Done khi chưa có evidence.
+- **Công việc:** Tạo hướng dẫn tiếng Việt cho Antigravity theo mô hình Multi-Agent Development (Developer Agent + Reviewer Agent độc lập, vòng review tối đa 3 lần `TODO → IN_PROGRESS → IN_REVIEW → APPROVED/REQUEST_CHANGES → DONE`), đọc docs, lập kế hoạch, chờ duyệt Gate, test/review, bảo mật, Docker-first, Next.js+TS+MySQL; quy ước task ID (`TASK/`), nhánh Git và đề xuất Dynamic Workflow tái sử dụng.
+- **Đầu ra:** AGENTS.md; docs/project/workflow.md; .agents/agents/developer.md; .agents/agents/reviewer.md; .agents/workflows/04-multi-agent-review-loop.md; .agents/workflows/scripts/task_review_loop.py
+- **Acceptance Criteria:** AI không tự code ngoài scope và không code trước G02; Developer/Reviewer tách context độc lập (Reviewer không sửa file, Developer không tự duyệt); có rule cấm bịa dữ liệu lịch, cấm sửa AC/bỏ test và cấm đánh dấu Done khi chưa có kết quả review độc lập; giữ nguyên task ID/dependency/gate trong PLAN TASK.md.
 
 #### A03 — Phân tích yêu cầu chi tiết và ma trận truy vết
 
-- **Status:** TODO | **Priority:** P0 | **Size:** M
+- **Status:** DONE | **Priority:** P0 | **Size:** M
 - **Depends on:** A01
 - **Công việc:** Chuẩn hóa FR/AC từ Master Design, xác định input/output, trạng thái, edge case, loại yêu cầu dữ liệu; liên kết SCR/TC/NFR; ghi câu hỏi TBD.
 - **Đầu ra:** docs/requirements/traceability.md
@@ -179,7 +182,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### A04 — Chốt release policy và câu hỏi mở
 
-- **Status:** TODO | **Priority:** P0 | **Size:** S
+- **Status:** IN_PROGRESS | **Priority:** P0 | **Size:** S
 - **Depends on:** A01,A03
 - **Công việc:** Xác nhận scope, tên tạm, mốc review, quy tắc xử lý thiếu dữ liệu FR-07, chính sách nội dung dân gian, phạm vi P1/P2.
 - **Đầu ra:** docs/adr/ADR-001-002-016.md; docs/project/decision-log.md
@@ -973,29 +976,24 @@ Chỉ copy hai tài liệu đã có, các thư mục/tài liệu còn lại tạ
 ### 6.2 Prompt điều phối chung — gửi khi bắt đầu mỗi session
 
 ```text
-Bạn là AI Agent của dự án Lịch Việt (website Lịch Vạn Niên Việt Nam).
+Bạn là AI Coordinator / Agent của dự án Lịch Việt (website Lịch Vạn Niên Việt Nam — Next.js Full-stack + TypeScript + MySQL, Docker-first).
 
-Đọc docs/MASTER_DESIGN.md, docs/TASKS.md, AGENTS.md nếu đã tồn tại,
-các ADR Accepted và task-log. Không bỏ qua yêu cầu hoặc tự bổ sung scope.
+Đọc docs/MASTER_DESIGN.md (v1.2), docs/PLAN TASK.md (hoặc docs/TASKS.md), AGENTS.md,
+.agents/rules/*.md, docs/project/workflow.md, các ADR Accepted và docs/project/task-log.md.
+Không thay đổi scope, không bịa dữ liệu lịch, không bỏ test, không sửa AC để hợp thức hóa lỗi.
 
-Chỉ thực hiện đúng một task được chỉ định bằng Task ID.
-Trước khi thay đổi file:
-- Xác nhận trạng thái và dependency.
-- Nêu mục tiêu, phạm vi, đầu ra, AC, rủi ro và plan.
-- Nếu dependency chưa đủ, hay quyết định TBD ảnh hưởng AC, báo BLOCKED
-  và đặt câu hỏi, không đoán.
-- Chờ tôi duyệt plan với task thiết kế/gate hoặc thay đổi lớn.
+Chỉ thực hiện đúng một task được chỉ định bằng Task ID theo quy trình Multi-Agent:
+- Coordinator kiểm tra DoR/dependency (phải DONE) và giao cho Developer Agent (context độc lập).
+- Developer lập plan (chờ Chủ dự án duyệt với task thiết kế/gate/thay đổi lớn), thực hiện task,
+  chuyển IN_REVIEW kèm report + evidence (không tự duyệt DONE).
+- Reviewer Agent (context độc lập, không sửa implementation) trực tiếp kiểm tra file,
+  git diff, tài liệu gốc, AC và chạy kiểm thử độc lập để ra quyết định APPROVED hoặc REQUEST_CHANGES.
+- Vòng lặp REQUEST_CHANGES tối đa 3 lần; nếu vẫn không đạt hoặc BLOCKED thì dừng báo Chủ dự án.
+- Chỉ cập nhật DONE, đổi tên file TASK/<ID> <Tiêu đề> (done).md và cập nhật task-log sau khi
+  Reviewer APPROVED (và qua Gate của Chủ dự án nếu có).
 
-Sau khi được duyệt, tạo artifact/implementation đúng task; chạy
-kiểm tra phù hợp và lưu bằng chứng thực tế. Không sửa task khác.
-
-Báo cáo bằng tiếng Việt: files changed, AC checklist, tests/evidence,
-các điểm chưa verify, assumptions, quyết định cần duyệt, status và
-Task ID tiếp theo đề xuất.
-
-Hiện tại chỉ Design Phase, không code production trước G02 được duyệt.
-Không tạo database, deploy website công khai, mua domain/dịch vụ trả phí
-hoặc dùng secret ngoài yêu cầu đã được chấp thuận.
+Không code production trước G02 được duyệt. Mọi thay đổi phạm vi MVP, kiến trúc, UI Design System,
+G02, deploy production, thao tác phá hủy dữ liệu hoặc phát sinh chi phí đều phải xin phép Chủ dự án.
 ```
 
 ### 6.3 Prompt chạy task đầu tiên — A01

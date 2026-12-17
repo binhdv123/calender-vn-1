@@ -3,7 +3,7 @@
 ## 1. Thông tin chung
 - **Phase:** A — Khởi động & Requirement (4 task)
 - **Mục tiêu Phase:** Chốt phạm vi, quy định AI và các yêu cầu kiểm thử được.
-- **Status:** `open`
+- **Status:** `inprogress` (`IN_PROGRESS`)
 - **Priority:** `P0` | **Size:** `S`
 - **Depends on:** A01,A03
 
