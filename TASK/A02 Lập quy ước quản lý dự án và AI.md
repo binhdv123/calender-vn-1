@@ -16,8 +16,9 @@
   - [docs/00-product-brief.md](../docs/00-product-brief.md) (Phạm vi MVP đã chốt)
 
 ## 3. Acceptance Criteria (Tiêu chí nghiệm thu)
-- [ ] AI không tự code ngoài scope.
-- [ ] có rule cấm bịa dữ liệu lịch và cấm đánh dấu Done khi chưa có evidence.
+- [x] AI không tự code ngoài scope (đã quy định rõ trong `AGENTS.md` và `docs/project/workflow.md`, cấm code trước `G02`).
+- [x] có rule cấm bịa dữ liệu lịch và cấm đánh dấu Done khi chưa có evidence.
+- [x] có quy ước Task ID và nhánh Git nhất quán.
 
 ## 4. Ràng buộc & Quy trình thực hiện
 - **Trước khi làm (DoR):** Kiểm tra các task phụ thuộc đã `done`; lập kế hoạch thực hiện chi tiết và **dừng chờ Chủ dự án duyệt plan**.
@@ -25,5 +26,6 @@
 - **Ràng buộc Giai đoạn Design:** Chỉ tạo tài liệu/mockup/prototype tách biệt; **KHÔNG** scaffold source code, không tạo DB thật trước khi `G02` được duyệt.
 
 ## 6. Nhật ký & Kết quả nghiệm thu
-- **Trạng thái:** `inprogress` (2026-12-17)
-- **Ghi chú:** Đã lập kế hoạch thực hiện `A02` (`AGENTS.md`, `docs/project/workflow.md`) và đang chờ Chủ dự án duyệt.
+- **Trạng thái:** `inprogress` (`IN_REVIEW` — 2026-12-17)
+- **Đầu ra đã tạo/cập nhật:** [AGENTS.md](../AGENTS.md), [docs/project/workflow.md](../docs/project/workflow.md)
+- **Ghi chú:** Đã hoàn thành đầy đủ tài liệu quy ước theo kế hoạch được duyệt; đang chờ Chủ dự án review để chốt `done`.

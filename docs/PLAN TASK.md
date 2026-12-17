@@ -163,7 +163,7 @@ Mỗi task có mã, priority, size, prerequisite, công việc, đầu ra dự k
 
 #### A02 — Lập quy ước quản lý dự án và AI
 
-- **Status:** TODO | **Priority:** P0 | **Size:** S
+- **Status:** IN_REVIEW | **Priority:** P0 | **Size:** S
 - **Depends on:** A01
 - **Công việc:** Tạo hướng dẫn tiếng Việt cho Antigravity: đọc docs, lập kế hoạch, chờ duyệt, thực hiện task, test/review, bảo mật; quy ước task ID và nhánh Git.
 - **Đầu ra:** AGENTS.md; docs/project/workflow.md
